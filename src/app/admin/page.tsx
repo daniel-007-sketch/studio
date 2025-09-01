@@ -8,12 +8,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Logo from "@/components/Logo";
-import { Loader2, LogIn, LogOut, RefreshCw, ShieldCheck, User, KeyRound } from "lucide-react";
+import { Loader2, LogIn, LogOut, RefreshCw, ShieldCheck, User, KeyRound, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Link from 'next/link';
 
 const PLAYER_DB_KEY = "wagos-league-players";
+const CURRENT_PLAYER_KEY = "wagos-league-current-player";
 const ADMIN_AUTH_KEY = "wagos-league-admin-auth";
 
 export default function AdminPage() {
@@ -73,6 +74,15 @@ export default function AdminPage() {
         toast({ title: "Error", description: "Failed to randomize teams. Please try again.", variant: "destructive" });
       }
     });
+  };
+
+  const handleSystemReset = () => {
+    if (confirm("Are you sure you want to perform a system reset? This will delete all players and cannot be undone.")) {
+      setPlayers([]);
+      localStorage.removeItem(PLAYER_DB_KEY);
+      localStorage.removeItem(CURRENT_PLAYER_KEY);
+      toast({ title: "System Reset Successful", description: "All player data has been cleared." });
+    }
   };
 
   if (!isAuthenticated) {
@@ -156,6 +166,21 @@ export default function AdminPage() {
           </CardFooter>
         </Card>
 
+        <Card className="mb-6 shadow-lg border-destructive/50">
+          <CardHeader>
+            <CardTitle className="text-destructive">System Reset</CardTitle>
+            <CardDescription>
+              This will permanently delete all players from the league. This action cannot be undone.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button onClick={handleSystemReset} variant="destructive">
+              <Trash2 />
+              <span>Delete All Players</span>
+            </Button>
+          </CardFooter>
+        </Card>
+
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle>Current Player Roster</CardTitle>
@@ -171,21 +196,29 @@ export default function AdminPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {players.map((player) => (
-                    <TableRow key={player.name}>
-                      <TableCell className="font-medium">{player.name}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge
-                          className={`text-xs ${
-                            player.team === 'A' ? 'bg-primary text-primary-foreground' : 
-                            player.team === 'B' ? 'bg-accent text-accent-foreground' : 'bg-destructive text-destructive-foreground'
-                          }`}
-                        >
-                          Team {player.team}
-                        </Badge>
+                  {players.length > 0 ? (
+                    players.map((player) => (
+                      <TableRow key={player.name}>
+                        <TableCell className="font-medium">{player.name}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge
+                            className={`text-xs ${
+                              player.team === 'A' ? 'bg-primary text-primary-foreground' : 
+                              player.team === 'B' ? 'bg-accent text-accent-foreground' : 'bg-destructive text-destructive-foreground'
+                            }`}
+                          >
+                            Team {player.team}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
+                        No players in the league.
                       </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -195,3 +228,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
