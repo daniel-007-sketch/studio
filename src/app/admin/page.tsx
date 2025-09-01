@@ -77,10 +77,10 @@ export default function AdminPage() {
   };
 
   const handleSystemReset = () => {
-    if (confirm("Are you sure you want to perform a system reset? This will delete all players and cannot be undone.")) {
-      setPlayers([]);
+    if (window.confirm("Are you sure you want to perform a system reset? This will delete all players and cannot be undone.")) {
       localStorage.removeItem(PLAYER_DB_KEY);
       localStorage.removeItem(CURRENT_PLAYER_KEY);
+      setPlayers([]);
       toast({ title: "System Reset Successful", description: "All player data has been cleared." });
     }
   };
@@ -228,5 +228,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
