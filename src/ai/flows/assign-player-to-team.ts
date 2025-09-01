@@ -30,8 +30,9 @@ const assignPlayerToTeamPrompt = ai.definePrompt({
   name: 'assignPlayerToTeamPrompt',
   input: {schema: AssignPlayerToTeamInputSchema},
   output: {schema: AssignPlayerToTeamOutputSchema},
-  prompt: `Assign the player with the name {{{playerName}}} to one of three teams: A, B, or C. Return only the team name.
-Team:`,
+  prompt: `Assign the player named {{{playerName}}} to one of the following teams: A, B, or C.
+
+You must only return the assigned team letter (A, B, or C) and nothing else.`,
 });
 
 const assignPlayerToTeamFlow = ai.defineFlow(
