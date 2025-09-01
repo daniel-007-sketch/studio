@@ -32,6 +32,8 @@ const assignPlayerToTeamPrompt = ai.definePrompt({
   output: {schema: AssignPlayerToTeamOutputSchema},
   prompt: `Assign the player named {{{playerName}}} to one of the following teams: A, B, or C.
 
+Distribute players evenly across all teams.
+
 You must only return the assigned team letter (A, B, or C) and nothing else.`,
 });
 
