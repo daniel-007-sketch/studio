@@ -12,6 +12,17 @@ import { Loader2, LogIn, LogOut, RefreshCw, ShieldCheck, User, KeyRound, Trash2 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const PLAYER_DB_KEY = "wagos-league-players";
 const CURRENT_PLAYER_KEY = "wagos-league-current-player";
@@ -77,12 +88,10 @@ export default function AdminPage() {
   };
 
   const handleSystemReset = () => {
-    if (window.confirm("Are you sure you want to perform a system reset? This will delete all players and cannot be undone.")) {
-      localStorage.removeItem(PLAYER_DB_KEY);
-      localStorage.removeItem(CURRENT_PLAYER_KEY);
-      setPlayers([]);
-      toast({ title: "System Reset Successful", description: "All player data has been cleared." });
-    }
+    localStorage.removeItem(PLAYER_DB_KEY);
+    localStorage.removeItem(CURRENT_PLAYER_KEY);
+    setPlayers([]);
+    toast({ title: "System Reset Successful", description: "All player data has been cleared." });
   };
 
   if (!isAuthenticated) {
@@ -174,10 +183,28 @@ export default function AdminPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter>
-            <Button onClick={handleSystemReset} variant="destructive">
-              <Trash2 />
-              <span>Delete All Players</span>
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive">
+                  <Trash2 />
+                  <span>Delete All Players</span>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete all players from the league.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleSystemReset}>
+                    Yes, delete all players
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </CardFooter>
         </Card>
 
