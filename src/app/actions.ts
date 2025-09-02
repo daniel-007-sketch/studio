@@ -7,7 +7,7 @@ import type { Player } from "@/lib/data";
 export async function seedInitialPlayers(): Promise<Player[]> {
   try {
     const assignments = initialPlayerNames.map(name => 
-      assignPlayerToTeam({ playerName: name })
+      assignPlayerToTeam({ playerName: name, allPlayerNames: initialPlayerNames })
     );
     const results = await Promise.all(assignments);
     
@@ -32,7 +32,8 @@ export async function signUpPlayerAction(
   }
 
   try {
-    const result = await assignPlayerToTeam({ playerName });
+    const allPlayerNames = [...existingPlayers.map(p => p.name), playerName];
+    const result = await assignPlayerToTeam({ playerName, allPlayerNames });
     const newPlayer: Player = {
       name: playerName,
       team: result.teamName,
@@ -49,7 +50,7 @@ export async function randomizeTeamsAction(
 ): Promise<Player[]> {
   try {
     const assignments = playerNames.map(name => 
-      assignPlayerToTeam({ playerName: name })
+      assignPlayerToTeam({ playerName: name, allPlayerNames: playerNames })
     );
     const results = await Promise.all(assignments);
     

@@ -14,6 +14,7 @@ import {z} from 'genkit';
 
 const AssignPlayerToTeamInputSchema = z.object({
   playerName: z.string().describe('The name of the player to assign to a team.'),
+  allPlayerNames: z.array(z.string()).describe('The list of all player names in the league.'),
 });
 export type AssignPlayerToTeamInput = z.infer<typeof AssignPlayerToTeamInputSchema>;
 
@@ -30,11 +31,20 @@ const assignPlayerToTeamPrompt = ai.definePrompt({
   name: 'assignPlayerToTeamPrompt',
   input: {schema: AssignPlayerToTeamInputSchema},
   output: {schema: AssignPlayerToTeamOutputSchema},
-  prompt: `Assign the player named {{{playerName}}} to one of the following teams: A, B, or C.
+  prompt: `You are a league manager responsible for assigning players to teams.
+The available teams are A, B, and C.
 
-Distribute players evenly across all teams.
+The full list of players in the league is:
+{{#each allPlayerNames}}
+- {{this}}
+{{/each}}
 
-You must only return the assigned team letter (A, B, or C) and nothing else.`,
+Your task is to assign the player named '{{{playerName}}}' to a team.
+
+To ensure teams are balanced, distribute players as evenly as possible across teams A, B, and C.
+Consider the total number of players ({{allPlayerNames.length}}) and aim for a roughly equal number of players on each team.
+
+Based on this, assign '{{{playerName}}}' to either team A, B, or C. You must only return the assigned team letter.`,
 });
 
 const assignPlayerToTeamFlow = ai.defineFlow(
