@@ -1,22 +1,13 @@
 "use server";
 
-import { assignPlayerToTeam } from "@/ai/flows/assign-player-to-team";
+import { distributePlayers, assignPlayerToTeam } from "@/ai/flows/distribute-players";
 import { initialPlayerNames } from "@/lib/data";
 import type { Player } from "@/lib/data";
 
 export async function seedInitialPlayers(): Promise<Player[]> {
   try {
-    const assignments = initialPlayerNames.map(name => 
-      assignPlayerToTeam({ playerName: name, allPlayerNames: initialPlayerNames })
-    );
-    const results = await Promise.all(assignments);
-    
-    const players: Player[] = initialPlayerNames.map((name, index) => ({
-      name,
-      team: results[index].teamName,
-    }));
-    
-    return players;
+    const result = await distributePlayers({ playerNames: initialPlayerNames });
+    return result.assignments.map(a => ({ name: a.playerName, team: a.teamName }));
   } catch (error) {
     console.error("Error seeding players:", error);
     return [];
@@ -49,16 +40,11 @@ export async function randomizeTeamsAction(
   playerNames: string[]
 ): Promise<Player[]> {
   try {
-    const assignments = playerNames.map(name => 
-      assignPlayerToTeam({ playerName: name, allPlayerNames: playerNames })
-    );
-    const results = await Promise.all(assignments);
-    
-    const players: Player[] = playerNames.map((name, index) => ({
-      name,
-      team: results[index].teamName,
+    const result = await distributePlayers({ playerNames });
+    const players: Player[] = result.assignments.map(a => ({
+        name: a.playerName,
+        team: a.teamName
     }));
-    
     return players;
   } catch (error) {
     console.error("Error randomizing teams:", error);
