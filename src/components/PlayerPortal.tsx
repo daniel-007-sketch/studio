@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { seedInitialPlayers, signUpPlayerAction } from "@/app/actions";
+import { signUpPlayerAction } from "@/app/actions";
 import TeamDisplay from "./TeamDisplay";
 import type { Player } from "@/lib/data";
 import { Loader2, UserPlus } from "lucide-react";
@@ -21,25 +21,14 @@ export default function PlayerPortal() {
   const { toast } = useToast();
   
   useEffect(() => {
-    const initializePlayers = async () => {
-      try {
-        const storedPlayers = localStorage.getItem(PLAYER_DB_KEY);
-        if (storedPlayers) {
-          setPlayers(JSON.parse(storedPlayers));
-        } else {
-          startTransition(async () => {
-            const initialPlayers = await seedInitialPlayers();
-            if (initialPlayers.length > 0) {
-              setPlayers(initialPlayers);
-              localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(initialPlayers));
-            }
-          });
-        }
-      } catch (error) {
-        console.error("Error initializing from localStorage:", error);
+    try {
+      const storedPlayers = localStorage.getItem(PLAYER_DB_KEY);
+      if (storedPlayers) {
+        setPlayers(JSON.parse(storedPlayers));
       }
-    };
-    initializePlayers();
+    } catch (error) {
+      console.error("Error initializing from localStorage:", error);
+    }
 
     const storedPlayerName = localStorage.getItem(CURRENT_PLAYER_KEY);
     if (storedPlayerName) {
@@ -77,20 +66,6 @@ export default function PlayerPortal() {
   };
 
   const currentPlayer = players.find(p => p.name === currentPlayerName);
-
-  if (isPending && players.length === 0) {
-    return (
-        <Card className="shadow-lg">
-            <CardHeader>
-                <CardTitle>Initializing League...</CardTitle>
-                <CardDescription>Please wait while we set up the teams for the first time.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex justify-center items-center p-10">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            </CardContent>
-        </Card>
-    );
-  }
 
   if (currentPlayer) {
     return <TeamDisplay player={currentPlayer} allPlayers={players} onSignOut={handleSignOut} />;

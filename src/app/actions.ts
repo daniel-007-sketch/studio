@@ -1,18 +1,7 @@
 "use server";
 
 import { distributePlayers, assignPlayerToTeam } from "@/ai/flows/distribute-players";
-import { initialPlayerNames } from "@/lib/data";
 import type { Player } from "@/lib/data";
-
-export async function seedInitialPlayers(): Promise<Player[]> {
-  try {
-    const result = await distributePlayers({ playerNames: initialPlayerNames });
-    return result.assignments.map(a => ({ name: a.playerName, team: a.teamName }));
-  } catch (error) {
-    console.error("Error seeding players:", error);
-    return [];
-  }
-}
 
 export async function signUpPlayerAction(
   playerName: string,
