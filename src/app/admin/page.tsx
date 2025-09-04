@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
@@ -9,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Logo from "@/components/Logo";
 import { Loader2, LogIn, LogOut, RefreshCw, ShieldCheck, User, KeyRound, Trash2 } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Link from 'next/link';
 import {
@@ -94,6 +94,10 @@ export default function AdminPage() {
     toast({ title: "System Reset Successful", description: "All player data has been cleared." });
   };
 
+  const teamA = players.filter((p) => p.team === "A");
+  const teamB = players.filter((p) => p.team === "B");
+  const teamC = players.filter((p) => p.team === "C");
+
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -148,7 +152,7 @@ export default function AdminPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-6xl">
         <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-3">
                 <ShieldCheck className="h-10 w-10 text-primary" />
@@ -160,95 +164,104 @@ export default function AdminPage() {
           </Button>
         </div>
 
-        <Card className="mb-6 shadow-lg">
-          <CardHeader>
-            <CardTitle>Manual Team Randomization</CardTitle>
-            <CardDescription>
-              This will re-assign every player to a new team. This action is irreversible.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Button onClick={handleRandomize} disabled={isPending} className="bg-accent hover:bg-accent/90 text-accent-foreground">
-              {isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-              <span>Randomize All Teams Now</span>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card className="mb-6 shadow-lg border-destructive/50">
-          <CardHeader>
-            <CardTitle className="text-destructive">System Reset</CardTitle>
-            <CardDescription>
-              This will permanently delete all players from the league. This action cannot be undone.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Trash2 />
-                  <span>Delete All Players</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle>Manual Team Randomization</CardTitle>
+                <CardDescription>
+                  This will re-assign every player to a new team. This action is irreversible.
+                </CardDescription>
+              </CardHeader>
+              <CardFooter>
+                <Button onClick={handleRandomize} disabled={isPending || players.length === 0} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                  {isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                  <span>Randomize All Teams Now</span>
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete all players from the league.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleSystemReset}>
-                    Yes, delete all players
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </CardFooter>
-        </Card>
+              </CardFooter>
+            </Card>
+
+            <Card className="shadow-lg border-destructive/50">
+              <CardHeader>
+                <CardTitle className="text-destructive">System Reset</CardTitle>
+                <CardDescription>
+                  This will permanently delete all players from the league. This action cannot be undone.
+                </CardDescription>
+              </CardHeader>
+              <CardFooter>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={players.length === 0}>
+                      <Trash2 />
+                      <span>Delete All Players</span>
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete all players from the league.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleSystemReset}>
+                        Yes, delete all players
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </CardFooter>
+            </Card>
+        </div>
 
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle>Current Player Roster</CardTitle>
-            <CardDescription>A list of all players and their current teams.</CardDescription>
+            <CardDescription>A list of all players and their current teams. Total Players: {players.length}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="border rounded-lg max-h-96 overflow-auto">
-              <Table>
-                <TableHeader className="sticky top-0 bg-muted/90">
-                  <TableRow>
-                    <TableHead>Player Name</TableHead>
-                    <TableHead className="text-center">Team</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {players.length > 0 ? (
-                    players.map((player) => (
-                      <TableRow key={player.name}>
-                        <TableCell className="font-medium">{player.name}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            className={`text-xs ${
-                              player.team === 'A' ? 'bg-primary text-primary-foreground' : 
-                              player.team === 'B' ? 'bg-accent text-accent-foreground' : 'bg-destructive text-destructive-foreground'
-                            }`}
-                          >
-                            Team {player.team}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
-                        No players in the league.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            {players.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="border rounded-lg p-4 bg-muted/30">
+                  <h3 className="font-bold text-lg mb-3 flex justify-between items-center">
+                    <span>Team A</span>
+                    <Badge variant="default" className="bg-primary text-primary-foreground">{teamA.length}</Badge>
+                  </h3>
+                  <ul className="space-y-2">
+                    {teamA.map((p) => (
+                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="border rounded-lg p-4 bg-muted/30">
+                  <h3 className="font-bold text-lg mb-3 flex justify-between items-center">
+                    <span>Team B</span>
+                    <Badge variant="default" className="bg-accent text-accent-foreground">{teamB.length}</Badge>
+                  </h3>
+                  <ul className="space-y-2">
+                    {teamB.map((p) => (
+                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="border rounded-lg p-4 bg-muted/30">
+                  <h3 className="font-bold text-lg mb-3 flex justify-between items-center">
+                    <span>Team C</span>
+                    <Badge variant="destructive">{teamC.length}</Badge>
+                  </h3>
+                  <ul className="space-y-2">
+                    {teamC.map((p) => (
+                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+                <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg">
+                    <p>No players in the league yet.</p>
+                    <p className="text-sm">Players will appear here once they sign up.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>
