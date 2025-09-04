@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { signUpPlayerAction } from "@/app/actions";
 import TeamDisplay from "./TeamDisplay";
 import type { Player } from "@/lib/data";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2, UserPlus, LogIn } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 const PLAYER_DB_KEY = "wagos-league-players";
 const CURRENT_PLAYER_KEY = "wagos-league-current-player";
@@ -59,6 +60,24 @@ export default function PlayerPortal() {
     });
   };
 
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!playerNameInput.trim()) {
+      toast({ title: "Error", description: "Player name cannot be empty.", variant: "destructive" });
+      return;
+    }
+    const existingPlayer = players.find(p => p.name.toLowerCase() === playerNameInput.trim().toLowerCase());
+    if (existingPlayer) {
+      setCurrentPlayerName(existingPlayer.name);
+      localStorage.setItem(CURRENT_PLAYER_KEY, existingPlayer.name);
+      toast({ title: `Welcome back, ${existingPlayer.name}!`, description: `You are on Team ${existingPlayer.team}.` });
+      setPlayerNameInput("");
+    } else {
+      toast({ title: "Login Failed", description: "Player not found. Please check the name or sign up.", variant: "destructive" });
+    }
+  };
+
+
   const handleSignOut = () => {
     localStorage.removeItem(CURRENT_PLAYER_KEY);
     setCurrentPlayerName(null);
@@ -73,10 +92,9 @@ export default function PlayerPortal() {
 
   return (
     <Card className="shadow-lg animate-in fade-in-50 duration-500">
-      <form onSubmit={handleSignUp}>
         <CardHeader>
-          <CardTitle>Join the League</CardTitle>
-          <CardDescription>Enter your player name to get assigned to a team.</CardDescription>
+          <CardTitle>Player Portal</CardTitle>
+          <CardDescription>Enter your player name to sign up or log in.</CardDescription>
         </CardHeader>
         <CardContent>
           <Input
@@ -88,13 +106,16 @@ export default function PlayerPortal() {
             className="text-base"
           />
         </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={isPending} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
+        <CardFooter className="flex-col sm:flex-row gap-2">
+           <Button onClick={handleLogin} disabled={isPending} variant="outline" className="w-full">
+            <LogIn />
+            <span>Login</span>
+          </Button>
+          <Button onClick={handleSignUp} disabled={isPending} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
             {isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}
             <span>Sign Up & Get Team</span>
           </Button>
         </CardFooter>
-      </form>
     </Card>
   );
 }
