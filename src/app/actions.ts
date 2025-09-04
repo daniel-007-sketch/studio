@@ -27,18 +27,24 @@ export async function signUpPlayerAction(
 }
 
 export async function randomizeTeamsAction(
-  playerNames: string[]
+  players: Player[]
 ): Promise<Player[]> {
   try {
-    const result = await distributePlayers({ playerNames });
-    // This action only returns names and teams. Skill levels need to be preserved from the original players list.
-    // The component calling this will need to merge the results.
-    const players: Player[] = result.assignments.map(a => ({
-        name: a.playerName,
-        team: a.teamName,
-        skill: "Medium" // Placeholder, should be updated in component
-    }));
-    return players;
+    // We only need to send name and skill to the AI
+    const playersForAI = players.map(p => ({ name: p.name, skill: p.skill }));
+    const result = await distributePlayers({ players: playersForAI });
+
+    // The AI returns assignments. We need to merge this back with the original
+    // players array to preserve skill levels in the final returned data.
+    const randomizedPlayers: Player[] = players.map(p => {
+      const assignment = result.assignments.find(a => a.playerName === p.name);
+      return {
+        ...p, // Keep original player data like skill
+        team: assignment ? assignment.teamName : p.team, // Update team if assignment exists
+      };
+    });
+    
+    return randomizedPlayers;
   } catch (error) {
     console.error("Error randomizing teams:", error);
     return [];

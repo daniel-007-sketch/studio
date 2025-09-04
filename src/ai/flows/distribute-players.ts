@@ -3,12 +3,13 @@
 /**
  * @fileOverview AI agents for distributing players into teams.
  *
- * - distributePlayers - A function that assigns a list of players to teams A, B, or C.
+ * - distributePlayers - A function that assigns a list of players to teams A, B, or C, balancing by skill.
  * - assignPlayerToTeam - A function that assigns a single player to a team.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import type { Player } from '@/lib/data';
 
 // Schema for a single player assignment
 const PlayerAssignmentSchema = z.object({
@@ -16,11 +17,17 @@ const PlayerAssignmentSchema = z.object({
   teamName: z.enum(['A', 'B', 'C']).describe('The team the player is assigned to.'),
 });
 
-// Input schema for distributing a list of players
+// Input schema for distributing a list of players with their skills
+const PlayerWithSkillSchema = z.object({
+    name: z.string(),
+    skill: z.enum(['High', 'Medium', 'Low']),
+});
+
 const DistributePlayersInputSchema = z.object({
-  playerNames: z.array(z.string()).describe('The list of player names to distribute into teams.'),
+  players: z.array(PlayerWithSkillSchema).describe('The list of players with their skill levels to distribute into teams.'),
 });
 export type DistributePlayersInput = z.infer<typeof DistributePlayersInputSchema>;
+
 
 // Output schema for distributing a list of players
 const DistributePlayersOutputSchema = z.object({
@@ -36,16 +43,19 @@ const distributePlayersPrompt = ai.definePrompt({
   name: 'distributePlayersPrompt',
   input: {schema: DistributePlayersInputSchema},
   output: {schema: DistributePlayersOutputSchema},
-  prompt: `You are a league manager responsible for assigning players to teams.
-The available teams are A, B, and C.
+  prompt: `You are a league manager responsible for assigning players to three teams: A, B, and C.
 
-Your task is to assign the following players to a team:
-{{#each playerNames}}
-- {{this}}
+Your task is to assign the following players to a team, ensuring the teams are as balanced as possible based on skill level.
+
+Players:
+{{#each players}}
+- {{name}} (Skill: {{skill}})
 {{/each}}
 
-To ensure teams are balanced, distribute the {{playerNames.length}} players as evenly as possible across teams A, B, and C.
-The output should be a list of all players with their assigned team.`,
+To ensure teams are balanced, distribute the {{players.length}} players as evenly as possible across teams A, B, and C.
+Crucially, you must also distribute the players with 'High' and 'Medium' skill levels as evenly as possible across the three teams. Try to give each team a similar number of highly skilled players.
+
+The output must be a list of all players with their assigned team.`,
 });
 
 const distributePlayersFlow = ai.defineFlow(

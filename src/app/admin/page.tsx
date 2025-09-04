@@ -89,16 +89,11 @@ export default function AdminPage() {
 
   const handleRandomize = () => {
     startTransition(async () => {
-      const playerNames = players.map(p => p.name);
-      const randomizedAssignments = await randomizeTeamsAction(playerNames);
-      if(randomizedAssignments.length > 0) {
-        const newPlayers = players.map(p => {
-          const newAssignment = randomizedAssignments.find(a => a.name === p.name);
-          return newAssignment ? { ...p, team: newAssignment.team } : p;
-        });
-        setPlayers(newPlayers);
-        localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(newPlayers));
-        toast({ title: "Success!", description: "All player teams have been randomized." });
+      const randomizedPlayers = await randomizeTeamsAction(players);
+      if(randomizedPlayers.length > 0) {
+        setPlayers(randomizedPlayers);
+        localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(randomizedPlayers));
+        toast({ title: "Success!", description: "All player teams have been randomized based on skill." });
       } else {
         toast({ title: "Error", description: "Failed to randomize teams. Please try again.", variant: "destructive" });
       }
@@ -216,7 +211,7 @@ export default function AdminPage() {
               <CardHeader>
                 <CardTitle>Manual Team Randomization</CardTitle>
                 <CardDescription>
-                  This will re-assign every player to a new team. This action is irreversible.
+                  This will re-assign every player to a new team, balancing for skill. This action is irreversible.
                 </CardDescription>
               </CardHeader>
               <CardFooter>
