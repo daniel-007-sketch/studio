@@ -17,6 +17,7 @@ export async function signUpPlayerAction(
     const newPlayer: Player = {
       name: playerName,
       team: result.teamName,
+      skill: "Medium", // Default skill level
     };
     return { player: newPlayer };
   } catch (error) {
@@ -30,9 +31,12 @@ export async function randomizeTeamsAction(
 ): Promise<Player[]> {
   try {
     const result = await distributePlayers({ playerNames });
+    // This action only returns names and teams. Skill levels need to be preserved from the original players list.
+    // The component calling this will need to merge the results.
     const players: Player[] = result.assignments.map(a => ({
         name: a.playerName,
-        team: a.teamName
+        team: a.teamName,
+        skill: "Medium" // Placeholder, should be updated in component
     }));
     return players;
   } catch (error) {

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import type { Player } from "@/lib/data";
+import type { Player, SkillLevel } from "@/lib/data";
 import { randomizeTeamsAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+
 
 const PLAYER_DB_KEY = "wagos-league-players";
 const CURRENT_PLAYER_KEY = "wagos-league-current-player";
@@ -45,7 +53,13 @@ export default function AdminPage() {
     try {
       const storedPlayers = localStorage.getItem(PLAYER_DB_KEY);
       if (storedPlayers) {
-        setPlayers(JSON.parse(storedPlayers));
+        // Add default skill level to players who don't have one
+        const parsedPlayers: Player[] = JSON.parse(storedPlayers);
+        const playersWithSkills = parsedPlayers.map(p => ({
+          ...p,
+          skill: p.skill || "Medium"
+        }));
+        setPlayers(playersWithSkills);
       }
     } catch (error) {
       console.error("Failed to parse players from localStorage", error);
@@ -76,8 +90,12 @@ export default function AdminPage() {
   const handleRandomize = () => {
     startTransition(async () => {
       const playerNames = players.map(p => p.name);
-      const newPlayers = await randomizeTeamsAction(playerNames);
-      if(newPlayers.length > 0) {
+      const randomizedAssignments = await randomizeTeamsAction(playerNames);
+      if(randomizedAssignments.length > 0) {
+        const newPlayers = players.map(p => {
+          const newAssignment = randomizedAssignments.find(a => a.name === p.name);
+          return newAssignment ? { ...p, team: newAssignment.team } : p;
+        });
         setPlayers(newPlayers);
         localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(newPlayers));
         toast({ title: "Success!", description: "All player teams have been randomized." });
@@ -93,10 +111,39 @@ export default function AdminPage() {
     setPlayers([]);
     toast({ title: "System Reset Successful", description: "All player data has been cleared." });
   };
+  
+  const handleSkillChange = (playerName: string, skill: SkillLevel) => {
+    const updatedPlayers = players.map(p => 
+      p.name === playerName ? { ...p, skill } : p
+    );
+    setPlayers(updatedPlayers);
+    localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(updatedPlayers));
+  };
+
 
   const teamA = players.filter((p) => p.team === "A");
   const teamB = players.filter((p) => p.team === "B");
   const teamC = players.filter((p) => p.team === "C");
+  
+  const renderPlayerList = (teamPlayers: Player[]) => (
+    <ul className="space-y-2">
+      {teamPlayers.map((p) => (
+        <li key={p.name} className="p-2 bg-background rounded-md shadow-sm flex items-center justify-between gap-2">
+          <span className="truncate">{p.name}</span>
+          <Select value={p.skill} onValueChange={(value) => handleSkillChange(p.name, value as SkillLevel)}>
+            <SelectTrigger className="w-[110px] h-8 text-xs">
+              <SelectValue placeholder="Skill" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="High">High</SelectItem>
+              <SelectItem value="Medium">Medium</SelectItem>
+              <SelectItem value="Low">Low</SelectItem>
+            </SelectContent>
+          </Select>
+        </li>
+      ))}
+    </ul>
+  );
 
   if (!isAuthenticated) {
     return (
@@ -227,33 +274,21 @@ export default function AdminPage() {
                     <span>Team A</span>
                     <Badge variant="default" className="bg-primary text-primary-foreground">{teamA.length}</Badge>
                   </h3>
-                  <ul className="space-y-2">
-                    {teamA.map((p) => (
-                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
-                    ))}
-                  </ul>
+                  {renderPlayerList(teamA)}
                 </div>
                 <div className="border rounded-lg p-4 bg-muted/30">
                   <h3 className="font-bold text-lg mb-3 flex justify-between items-center">
                     <span>Team B</span>
                     <Badge variant="default" className="bg-accent text-accent-foreground">{teamB.length}</Badge>
                   </h3>
-                  <ul className="space-y-2">
-                    {teamB.map((p) => (
-                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
-                    ))}
-                  </ul>
+                  {renderPlayerList(teamB)}
                 </div>
                 <div className="border rounded-lg p-4 bg-muted/30">
                   <h3 className="font-bold text-lg mb-3 flex justify-between items-center">
                     <span>Team C</span>
                     <Badge variant="destructive">{teamC.length}</Badge>
                   </h3>
-                  <ul className="space-y-2">
-                    {teamC.map((p) => (
-                      <li key={p.name} className="p-2 bg-background rounded-md shadow-sm">{p.name}</li>
-                    ))}
-                  </ul>
+                  {renderPlayerList(teamC)}
                 </div>
               </div>
             ) : (
