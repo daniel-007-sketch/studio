@@ -5,31 +5,27 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { signUpPlayerAction } from "@/app/actions";
+import { signUpPlayerAction, getPlayersAction } from "@/app/actions";
 import TeamDisplay from "./TeamDisplay";
 import type { Player } from "@/lib/data";
 import { Loader2, UserPlus, LogIn } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
-const PLAYER_DB_KEY = "wagos-league-players";
 const CURRENT_PLAYER_KEY = "wagos-league-current-player";
 
 export default function PlayerPortal() {
-  const [players, setPlayers] = useState<Player[]>([]);
+  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [currentPlayerName, setCurrentPlayerName] = useState<string | null>(null);
   const [playerNameInput, setPlayerNameInput] = useState("");
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   
+  // Fetch all players from server on component mount
   useEffect(() => {
-    try {
-      const storedPlayers = localStorage.getItem(PLAYER_DB_KEY);
-      if (storedPlayers) {
-        setPlayers(JSON.parse(storedPlayers));
-      }
-    } catch (error) {
-      console.error("Error initializing from localStorage:", error);
+    async function fetchPlayers() {
+        const players = await getPlayersAction();
+        setAllPlayers(players);
     }
+    fetchPlayers();
 
     const storedPlayerName = localStorage.getItem(CURRENT_PLAYER_KEY);
     if (storedPlayerName) {
@@ -45,14 +41,13 @@ export default function PlayerPortal() {
     }
 
     startTransition(async () => {
-      const { player, error } = await signUpPlayerAction(playerNameInput.trim(), players);
+      const { player, error } = await signUpPlayerAction(playerNameInput.trim());
       if (error) {
         toast({ title: "Sign Up Failed", description: error, variant: "destructive" });
       } else if (player) {
-        const updatedPlayers = [...players, player];
-        setPlayers(updatedPlayers);
+        const updatedPlayers = [...allPlayers, player];
+        setAllPlayers(updatedPlayers);
         setCurrentPlayerName(player.name);
-        localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(updatedPlayers));
         localStorage.setItem(CURRENT_PLAYER_KEY, player.name);
         toast({ title: "Welcome!", description: `You have been assigned to Team ${player.team}.` });
         setPlayerNameInput("");
@@ -66,7 +61,7 @@ export default function PlayerPortal() {
       toast({ title: "Error", description: "Player name cannot be empty.", variant: "destructive" });
       return;
     }
-    const existingPlayer = players.find(p => p.name.toLowerCase() === playerNameInput.trim().toLowerCase());
+    const existingPlayer = allPlayers.find(p => p.name.toLowerCase() === playerNameInput.trim().toLowerCase());
     if (existingPlayer) {
       setCurrentPlayerName(existingPlayer.name);
       localStorage.setItem(CURRENT_PLAYER_KEY, existingPlayer.name);
@@ -84,10 +79,10 @@ export default function PlayerPortal() {
     toast({ title: "Signed Out", description: "You have been successfully signed out." });
   };
 
-  const currentPlayer = players.find(p => p.name === currentPlayerName);
+  const currentPlayer = allPlayers.find(p => p.name === currentPlayerName);
 
   if (currentPlayer) {
-    return <TeamDisplay player={currentPlayer} allPlayers={players} onSignOut={handleSignOut} />;
+    return <TeamDisplay player={currentPlayer} allPlayers={allPlayers} onSignOut={handleSignOut} />;
   }
 
   return (

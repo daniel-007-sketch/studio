@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import type { Player, SkillLevel } from "@/lib/data";
-import { randomizeTeamsAction } from "@/app/actions";
+import { randomizeTeamsAction, getPlayersAction, resetSystemAction, updatePlayerSkillAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,8 +32,6 @@ import {
 } from "@/components/ui/select"
 
 
-const PLAYER_DB_KEY = "wagos-league-players";
-const CURRENT_PLAYER_KEY = "wagos-league-current-player";
 const ADMIN_AUTH_KEY = "wagos-league-admin-auth";
 
 export default function AdminPage() {
@@ -44,36 +42,31 @@ export default function AdminPage() {
   
   const [players, setPlayers] = useState<Player[]>([]);
   const [isPending, startTransition] = useTransition();
+  const [isDataLoading, setDataLoading] = useState(true);
   const { toast } = useToast();
+
+  const fetchPlayers = async () => {
+    setDataLoading(true);
+    const serverPlayers = await getPlayersAction();
+    setPlayers(serverPlayers);
+    setDataLoading(false);
+  };
 
   useEffect(() => {
     if (sessionStorage.getItem(ADMIN_AUTH_KEY) === "true") {
       setIsAuthenticated(true);
-    }
-    try {
-      const storedPlayers = localStorage.getItem(PLAYER_DB_KEY);
-      if (storedPlayers) {
-        // Add default skill level to players who don't have one
-        const parsedPlayers: Player[] = JSON.parse(storedPlayers);
-        const playersWithSkills = parsedPlayers.map(p => ({
-          ...p,
-          skill: p.skill || "Medium"
-        }));
-        setPlayers(playersWithSkills);
-      }
-    } catch (error) {
-      console.error("Failed to parse players from localStorage", error);
+      fetchPlayers();
     }
   }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, use a secure authentication method
     if (username === "admin" && password === "password") {
       setIsAuthenticated(true);
       sessionStorage.setItem(ADMIN_AUTH_KEY, "true");
       setError("");
       toast({ title: "Login Successful", description: "Welcome, Admin!" });
+      fetchPlayers();
     } else {
       setError("Invalid username or password");
     }
@@ -84,15 +77,15 @@ export default function AdminPage() {
     sessionStorage.removeItem(ADMIN_AUTH_KEY);
     setUsername("");
     setPassword("");
+    setPlayers([]);
     toast({ title: "Logged Out", description: "You have been logged out." });
   };
 
   const handleRandomize = () => {
     startTransition(async () => {
-      const randomizedPlayers = await randomizeTeamsAction(players);
+      const randomizedPlayers = await randomizeTeamsAction();
+      setPlayers(randomizedPlayers);
       if(randomizedPlayers.length > 0) {
-        setPlayers(randomizedPlayers);
-        localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(randomizedPlayers));
         toast({ title: "Success!", description: "All player teams have been randomized based on skill." });
       } else {
         toast({ title: "Error", description: "Failed to randomize teams. Please try again.", variant: "destructive" });
@@ -101,18 +94,31 @@ export default function AdminPage() {
   };
 
   const handleSystemReset = () => {
-    localStorage.removeItem(PLAYER_DB_KEY);
-    localStorage.removeItem(CURRENT_PLAYER_KEY);
-    setPlayers([]);
-    toast({ title: "System Reset Successful", description: "All player data has been cleared." });
+     startTransition(async () => {
+      await resetSystemAction();
+      setPlayers([]);
+      toast({ title: "System Reset Successful", description: "All player data has been cleared." });
+    });
   };
   
   const handleSkillChange = (playerName: string, skill: SkillLevel) => {
+    // Optimistically update UI
+    const originalPlayers = players;
     const updatedPlayers = players.map(p => 
       p.name === playerName ? { ...p, skill } : p
     );
     setPlayers(updatedPlayers);
-    localStorage.setItem(PLAYER_DB_KEY, JSON.stringify(updatedPlayers));
+
+    // Call server action
+    startTransition(async () => {
+      try {
+        const result = await updatePlayerSkillAction(playerName, skill);
+        setPlayers(result); // Sync with server state
+      } catch (error) {
+        setPlayers(originalPlayers); // Revert on error
+        toast({ title: "Error", description: "Failed to update skill.", variant: "destructive" });
+      }
+    });
   };
 
 
@@ -262,7 +268,12 @@ export default function AdminPage() {
             <CardDescription>A list of all players and their current teams. Total Players: {players.length}</CardDescription>
           </CardHeader>
           <CardContent>
-            {players.length > 0 ? (
+            {isDataLoading ? (
+               <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg">
+                    <Loader2 className="animate-spin mx-auto h-8 w-8" />
+                    <p>Loading Players...</p>
+                </div>
+            ) : players.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="border rounded-lg p-4 bg-muted/30">
                   <h3 className="font-bold text-lg mb-3 flex justify-between items-center">

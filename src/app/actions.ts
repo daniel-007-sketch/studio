@@ -2,11 +2,16 @@
 
 import { distributePlayers, assignPlayerToTeam } from "@/ai/flows/distribute-players";
 import type { Player } from "@/lib/data";
+import { getPlayers, addPlayer, setPlayers } from "@/services/player-service";
+
+export async function getPlayersAction(): Promise<Player[]> {
+  return getPlayers();
+}
 
 export async function signUpPlayerAction(
-  playerName: string,
-  existingPlayers: Player[]
+  playerName: string
 ): Promise<{ player?: Player; error?: string }> {
+  const existingPlayers = getPlayers();
   if (existingPlayers.find(p => p.name.toLowerCase() === playerName.toLowerCase())) {
     return { error: "Player name already taken. Please choose another." };
   }
@@ -19,6 +24,7 @@ export async function signUpPlayerAction(
       team: result.teamName,
       skill: "Medium", // Default skill level
     };
+    addPlayer(newPlayer);
     return { player: newPlayer };
   } catch (error) {
     console.error("Error signing up player:", error);
@@ -26,9 +32,8 @@ export async function signUpPlayerAction(
   }
 }
 
-export async function randomizeTeamsAction(
-  players: Player[]
-): Promise<Player[]> {
+export async function randomizeTeamsAction(): Promise<Player[]> {
+  const players = getPlayers();
   try {
     // We only need to send name and skill to the AI
     const playersForAI = players.map(p => ({ name: p.name, skill: p.skill }));
@@ -44,9 +49,24 @@ export async function randomizeTeamsAction(
       };
     });
     
+    setPlayers(randomizedPlayers);
     return randomizedPlayers;
   } catch (error) {
     console.error("Error randomizing teams:", error);
-    return [];
+    setPlayers(players); // Return original players on error
+    return players;
   }
+}
+
+export async function updatePlayerSkillAction(playerName: string, skill: Player['skill']): Promise<Player[]> {
+    const players = getPlayers();
+    const updatedPlayers = players.map(p => 
+      p.name === playerName ? { ...p, skill } : p
+    );
+    setPlayers(updatedPlayers);
+    return updatedPlayers;
+}
+
+export async function resetSystemAction(): Promise<void> {
+    setPlayers([]);
 }
