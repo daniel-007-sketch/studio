@@ -1,5 +1,9 @@
 import admin from 'firebase-admin';
 import type { ServiceAccount } from 'firebase-admin';
+import { config } from 'dotenv';
+
+// Load environment variables from .env file
+config();
 
 // Check if the app is already initialized to prevent errors
 if (!admin.apps.length) {
