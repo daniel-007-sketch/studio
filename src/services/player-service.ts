@@ -1,29 +1,46 @@
 import type { Player } from '@/lib/data';
+import { db } from '@/lib/firebase-admin';
 
-// This is a simple in-memory store.
-// A more robust solution would use a database like Firestore.
-let players: Player[] = [];
+const playersCollection = db.collection('players');
 
 /**
- * Retrieves the current list of players.
- * @returns An array of all players.
+ * Retrieves the current list of players from Firestore.
+ * @returns A promise that resolves to an array of all players.
  */
-export function getPlayers(): Player[] {
-  return players;
+export async function getPlayers(): Promise<Player[]> {
+  const snapshot = await playersCollection.get();
+  if (snapshot.empty) {
+    return [];
+  }
+  return snapshot.docs.map(doc => doc.data() as Player);
 }
 
 /**
- * Adds a new player to the list.
+ * Adds a new player to the Firestore collection.
  * @param player - The player object to add.
  */
-export function addPlayer(player: Player): void {
-  players.push(player);
+export async function addPlayer(player: Player): Promise<void> {
+  await playersCollection.doc(player.name).set(player);
 }
 
 /**
- * Overwrites the entire player list with a new one.
+ * Overwrites the entire player list in Firestore with a new one.
  * @param newPlayers - An array of players to set as the new list.
  */
-export function setPlayers(newPlayers: Player[]): void {
-  players = newPlayers;
+export async function setPlayers(newPlayers: Player[]): Promise<void> {
+  const batch = db.batch();
+
+  // First, delete all existing players
+  const snapshot = await playersCollection.get();
+  snapshot.docs.forEach(doc => {
+    batch.delete(doc.ref);
+  });
+  
+  // Then, add the new players
+  newPlayers.forEach(player => {
+    const docRef = playersCollection.doc(player.name);
+    batch.set(docRef, player);
+  });
+
+  await batch.commit();
 }
